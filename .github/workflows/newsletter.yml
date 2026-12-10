@@ -1,0 +1,42 @@
+name: Newsletter editions
+
+# Reads the Substack feed of "Portuguese Real Estate in 7 Minutes" and updates
+# the newsletter section of index.html, newsletter.html and sitemap.xml.
+on:
+  schedule:
+    - cron: "20 10 * * 1"   # Monday 10:20 UTC (10:20 Lisbon in winter, 11:20 in summer)
+    - cron: "0 18 * * *"    # daily backstop, for editions published late
+  workflow_dispatch:         # "Run workflow" button in the Actions tab
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: newsletter
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the feed and update the pages
+        run: python3 scripts/update_newsletter.py
+
+      - name: Commit and publish if anything changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No new edition."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/editions.json index.html newsletter.html sitemap.xml
+          git commit -m "Newsletter: update editions from Substack"
+          git push
+          # Ask GitHub Pages to rebuild, in case a push from this token does not trigger it.
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages build request skipped."
