@@ -1,4 +1,4 @@
-# Pedro Caçador Faria — cacadorfaria.com
+# Pedro Caçador Faria — faria.pro
 
 User-agent: *
 Allow: /
@@ -33,4 +33,4 @@ Allow: /
 User-agent: Applebot-Extended
 Allow: /
 
-Sitemap: https://cacadorfaria.com/sitemap.xml
+Sitemap: https://faria.pro/sitemap.xml

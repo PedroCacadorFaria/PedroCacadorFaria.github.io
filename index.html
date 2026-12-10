@@ -18,6 +18,7 @@
 
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://faria.pro/" />
+  <link rel="alternate" type="application/rss+xml" title="Portuguese Real Estate in 7 Minutes" href="https://pedrocacadorfaria.substack.com/feed" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -36,7 +37,7 @@
         "jobTitle": "Real Estate and Corporate Lawyer",
         "url": "https://faria.pro/",
         "image": "https://faria.pro/pedro.jpg",
-        "sameAs": ["https://www.linkedin.com/in/pedrofariaaa/"],
+        "sameAs": ["https://www.linkedin.com/in/pedrofariaaa/", "https://pedrocacadorfaria.substack.com/"],
         "knowsLanguage": ["pt", "en"],
         "address": { "@type": "PostalAddress", "addressLocality": "Lisbon", "addressCountry": "PT" },
         "alumniOf": [
@@ -317,6 +318,21 @@
     .form-success { padding: 26px 24px; background: var(--paper); border: 1px solid var(--accent); color: var(--ink); font-size: 15.5px; line-height: 1.55; border-radius: 1px; }
     .form-success strong { display: block; font-size: 17px; margin-bottom: 7px; color: var(--accent-d); }
 
+    /* NEWSLETTER — editions filled in by scripts/update_newsletter.py */
+    .nl-cta { margin-top: 28px; }
+    .nl-grid { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+    @media (max-width: 900px) { .nl-grid { grid-template-columns: 1fr; border-left: none; } }
+    .nl-card { padding: 30px 30px 32px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; }
+    @media (max-width: 900px) { .nl-card { padding: 24px 0 26px; border-right: none; } }
+    .nl-meta { display: flex; justify-content: space-between; gap: 12px; font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+    .nl-issue { color: var(--accent); }
+    .nl-week { font-weight: 600; font-size: 20px; line-height: 1.3; letter-spacing: -0.01em; margin: 0 0 14px; color: var(--ink); }
+    .nl-week a:hover { color: var(--accent); }
+    .nl-heads { list-style: none; margin: 0 0 22px; padding: 0; }
+    .nl-heads li { font-size: 15px; line-height: 1.55; color: var(--ink-soft); padding: 9px 0; border-top: 1px solid var(--line); }
+    .nl-read { margin-top: auto; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+    .nl-read:hover { text-decoration: underline; text-underline-offset: 3px; }
+
     /* FOOTER */
     footer { padding: 36px 0 44px; }
     footer .fwrap { display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
@@ -441,6 +457,7 @@
         <a href="#how">How I work</a>
         <a href="#get">What you get</a>
         <a href="#about">About</a>
+        <a href="#newsletter">Newsletter</a>
         <a href="#reach" class="nav-cta">Reach out</a>
       </nav>
     </div>
@@ -611,12 +628,33 @@
       </div>
     </section>
 
+    <!-- NEWSLETTER -->
+    <section class="block" id="newsletter" aria-labelledby="newsletter-title">
+      <div class="eyebrow reveal">05 — Weekly briefing</div>
+      <div class="how-head">
+        <h2 id="newsletter-title" class="s-title reveal d1">Portuguese Real Estate <span class="accent">in 7 Minutes.</span></h2>
+        <div class="reveal d2">
+          <p class="how-intro">Every Monday, everything that changed in Portuguese real estate the week before: law and tax, cities and planning, deals, prices and the dates to watch. In English, for foreign investors, owners and their advisers. <strong>Free.</strong></p>
+          <div class="cta-row nl-cta">
+            <a href="https://pedrocacadorfaria.substack.com/subscribe" class="btn">Subscribe free <span class="a">→</span></a>
+            <a href="/newsletter.html" class="btn-ghost">All editions</a>
+          </div>
+        </div>
+      </div>
+      <div class="nl-grid reveal d3">
+<!-- NEWSLETTER:START -->
+<article class="nl-card"><div class="nl-meta"><span class="nl-issue">Issue #2</span><time datetime="2026-12-07">December 7, 2026</time></div><h3 class="nl-week"><a href="https://pedrocacadorfaria.substack.com/p/portuguese-real-estate-in-7-minutes-issue-2">Nov. 30th - Dec. 6th, 2026</a></h3><ul class="nl-heads"><li>Accountants say the 10% tax rate on rents ends on January 1, whatever the Government decides</li><li>The State guarantee on young buyers&#x27; home loans gets one more year</li><li>A court keeps Lisbon&#x27;s sale of eight municipal plots suspended</li></ul><a class="nl-read" href="https://pedrocacadorfaria.substack.com/p/portuguese-real-estate-in-7-minutes-issue-2">Read the edition</a></article>
+<article class="nl-card"><div class="nl-meta"><span class="nl-issue">Issue #1</span><time datetime="2026-11-30">November 30, 2026</time></div><h3 class="nl-week"><a href="https://pedrocacadorfaria.substack.com/p/portuguese-real-estate-in-7-minutes">Week 23 - 29 November, 2026</a></h3><ul class="nl-heads"><li>The Government says it will not apply the end of the 10% tax rate on rents</li><li>Sellers of second homes get a three-year capital gains break</li><li>Golden visa routes change for applications filed after May 1, 2027</li></ul><a class="nl-read" href="https://pedrocacadorfaria.substack.com/p/portuguese-real-estate-in-7-minutes">Read the edition</a></article>
+<!-- NEWSLETTER:END -->
+      </div>
+    </section>
+
     <!-- REACH OUT -->
     <section class="reach-section" id="reach" aria-labelledby="reach-title">
       <div class="page">
         <div class="reach-grid">
           <div class="reach-left reveal">
-            <div class="eyebrow">07 — Reach out</div>
+            <div class="eyebrow">06 — Reach out</div>
             <h2 id="reach-title">Tell me what you're <span class="accent">looking at.</span></h2>
             <p class="intro">A property under consideration, a structure question, a transaction already in motion — write what you have and what you need to know first.</p>
             <p class="or">Prefer email? Write to <a href="mailto:pedro@faria.pro">pedro@faria.pro</a> directly.</p>
