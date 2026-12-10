@@ -8,11 +8,19 @@ What it does, every run:
    removed, so the archive keeps growing after they drop out of the feed.
 3. Rewrites the blocks between the NEWSLETTER markers in index.html and
    newsletter.html, and the newsletter dates in sitemap.xml.
+4. Shows the PDF of an edition when newsletter/issue-[N].pdf exists, with its
+   cover (newsletter/issue-[N].jpg) on the archive page.
+
+If the feed cannot be read (Substack sometimes refuses GitHub's servers), the
+pages are still rebuilt from data/editions.json. The weekly run then adds the
+new edition itself with --add-edition.
 
 Files change only when an edition is new or different. Standard library only.
 
-    python3 scripts/update_newsletter.py                  # live feed
-    python3 scripts/update_newsletter.py --feed-file x.xml  # local copy, for tests
+    python3 scripts/update_newsletter.py                       # live feed
+    python3 scripts/update_newsletter.py --feed-file x.xml     # local copy, for tests
+    python3 scripts/update_newsletter.py --add-edition e.json  # add or fix an edition
+    python3 scripts/update_newsletter.py --no-feed             # rebuild from the data only
 """
 
 import argparse
@@ -34,6 +42,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "editions.json"
 INDEX = ROOT / "index.html"
 ARCHIVE = ROOT / "newsletter.html"
+PDF_DIR = ROOT / "newsletter"
 SITEMAP = ROOT / "sitemap.xml"
 HOME_COUNT = 3
 NS = {"content": "http://purl.org/rss/1.0/modules/content/"}
@@ -112,18 +121,45 @@ def label_from(title):
 
 
 def read_feed(args):
+    if args.no_feed:
+        return None
     if args.feed_file:
         return Path(args.feed_file).read_bytes()
     req = urllib.request.Request(FEED_URL, headers={
-        "User-Agent": "Mozilla/5.0 (compatible; faria.pro newsletter sync; +https://faria.pro)",
+        "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                       "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"),
         "Accept": "application/rss+xml, application/xml;q=0.9, */*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
     })
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read()
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.read()
+    except Exception as exc:  # the pages are still rebuilt from the stored editions
+        print(f"warning: feed not read ({exc}); using data/editions.json only", file=sys.stderr)
+        return None
+
+
+def from_entry(d):
+    """One edition given by hand (--add-edition): link, title, date and headlines."""
+    issue, week = label_from(d["title"])
+    return {
+        "link": d["link"].split("?")[0].strip(),
+        "title": d["title"].strip(),
+        "issue": d.get("issue") or issue,
+        "week": d.get("week") or week,
+        "date": d["date"],
+        "headlines": d.get("headlines", []),
+    }
 
 
 def parse(feed_bytes):
-    root = ET.fromstring(feed_bytes)
+    if not feed_bytes:
+        return []
+    try:
+        root = ET.fromstring(feed_bytes)
+    except ET.ParseError as exc:
+        print(f"warning: feed not readable ({exc}); using data/editions.json only", file=sys.stderr)
+        return []
     editions = []
     for item in root.iter("item"):
         title = (item.findtext("title") or "").strip()
@@ -161,18 +197,73 @@ def nice_date(iso):
     return f"{months[m - 1]} {d}, {y}"
 
 
-def card(e, limit, level):
+def issue_number(e):
+    m = re.search(r"#\s*(\d+)", e.get("issue", ""))
+    return int(m.group(1)) if m else None
+
+
+def pdf_of(e):
+    """Site paths of the edition's PDF and cover, when the files are in newsletter/."""
+    n = issue_number(e)
+    if n is None or not (PDF_DIR / f"issue-{n}.pdf").exists():
+        return None, None
+    cover = f"/newsletter/issue-{n}.jpg" if (PDF_DIR / f"issue-{n}.jpg").exists() else None
+    return f"/newsletter/issue-{n}.pdf", cover
+
+
+def tagged(e):
+    """Link to the edition on Substack, tagged so Substack's stats show the site."""
+    n = issue_number(e)
+    campaign = f"issue-{n}" if n else "archive"
+    return f'{e["link"]}?utm_source=faria.pro&utm_medium=website&utm_campaign={campaign}'
+
+
+def card(e, limit, level, with_cover=False):
     e_ = {k: html.escape(v) if isinstance(v, str) else v for k, v in e.items()}
     items = "".join(f"<li>{html.escape(h)}</li>" for h in e["headlines"][:limit])
-    return (
-        f'<article class="nl-card">'
+    pdf, cover = pdf_of(e)
+    link = html.escape(tagged(e))
+    links = f'<a class="nl-read" href="{link}">Read on Substack</a>'
+    if pdf:
+        links += (f'<a class="nl-read" href="{pdf}" type="application/pdf" '
+                  f'download="Portuguese Real Estate in 7 Minutes - {e_["issue"]}.pdf">Download the PDF</a>')
+    body = (
         f'<div class="nl-meta"><span class="nl-issue">{e_["issue"]}</span>'
         f'<time datetime="{e_["date"]}">{nice_date(e["date"])}</time></div>'
-        f'<h{level} class="nl-week"><a href="{e_["link"]}">{e_["week"]}</a></h{level}>'
+        f'<h{level} class="nl-week"><a href="{link}">{e_["week"]}</a></h{level}>'
         + (f'<ul class="nl-heads">{items}</ul>' if items else "")
-        + f'<a class="nl-read" href="{e_["link"]}">Read the edition</a>'
-        f"</article>"
+        + f'<div class="nl-links">{links}</div>'
     )
+    if with_cover and pdf and cover:
+        return (
+            f'<article class="nl-card has-cover">'
+            f'<a class="nl-cover" href="{pdf}" type="application/pdf">'
+            f'<img src="{cover}" alt="Cover of {e_["issue"]}, PDF edition" width="540" height="675" loading="lazy"></a>'
+            f'<div class="nl-body">{body}</div></article>'
+        )
+    return f'<article class="nl-card">{body}</article>'
+
+
+def ld_item(e):
+    item = {
+        "@type": "Article",
+        "headline": e["title"],
+        "url": e["link"],
+        "datePublished": e["date"],
+        "author": {"@id": f"{SITE}/#pedro"},
+        "about": e["headlines"][:6],
+    }
+    pdf, cover = pdf_of(e)
+    if pdf:
+        item["associatedMedia"] = {
+            "@type": "MediaObject",
+            "name": f'{e["title"]} (PDF)',
+            "contentUrl": f"{SITE}{pdf}",
+            "encodingFormat": "application/pdf",
+        }
+    if cover:
+        item["image"] = f"{SITE}{cover}"
+    return item
 
 
 def json_ld(editions):
@@ -188,14 +279,7 @@ def json_ld(editions):
                 {
                     "@type": "ListItem",
                     "position": i,
-                    "item": {
-                        "@type": "Article",
-                        "headline": e["title"],
-                        "url": e["link"],
-                        "datePublished": e["date"],
-                        "author": {"@id": f"{SITE}/#pedro"},
-                        "about": e["headlines"][:6],
-                    },
+                    "item": ld_item(e),
                 }
                 for i, e in enumerate(editions, 1)
             ],
@@ -223,10 +307,16 @@ def write_if_changed(path, text):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--feed-file")
+    ap.add_argument("--no-feed", action="store_true")
+    ap.add_argument("--add-edition", help="JSON file with one edition, or a list")
     args = ap.parse_args()
 
     old = json.loads(DATA.read_text(encoding="utf-8")) if DATA.exists() else []
-    editions = merge(old, parse(read_feed(args)))
+    new = parse(read_feed(args))
+    if args.add_edition:
+        given = json.loads(Path(args.add_edition).read_text(encoding="utf-8"))
+        new += [from_entry(d) for d in (given if isinstance(given, list) else [given])]
+    editions = merge(old, new)
     if not editions:
         sys.exit("No editions found in the feed")
 
@@ -240,7 +330,7 @@ def main():
     changed = write_if_changed(INDEX, replace_block(INDEX.read_text(encoding="utf-8"), "NEWSLETTER", home))
 
     archive = ARCHIVE.read_text(encoding="utf-8")
-    archive = replace_block(archive, "NEWSLETTER", "\n".join(card(e, 12, 2) for e in editions))
+    archive = replace_block(archive, "NEWSLETTER", "\n".join(card(e, 12, 2, with_cover=True) for e in editions))
     archive = replace_block(archive, "NEWSLETTER-LD", json_ld(editions))
     changed |= write_if_changed(ARCHIVE, archive)
 
